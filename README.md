@@ -28,24 +28,47 @@ mvn -B -DskipTests package
 
 O JAR é gerado em `target/plugin-renda-<versao>.jar`.
 
+A versão tem uma única fonte de verdade: `<version>` no `pom.xml`. O Maven faz
+o filtering de `src/main/resources/plugin.properties`, substituindo
+`plugin.version=${project.version}` pela versão do POM dentro de
+`target/classes/plugin.properties` e do JAR gerado.
+
+## Configurar o GitHub Pages (uma vez)
+
+1. No repositório `girotodenis/plugin-renda`, abra **Settings → Pages**.
+2. Em **Build and deployment → Source**, selecione **GitHub Actions**.
+3. Não é necessário escolher branch/pasta: o workflow
+   [`.github/workflows/publicar-pages.yml`](.github/workflows/publicar-pages.yml)
+   faz build, gera o diretório `site/` e publica via `actions/deploy-pages`.
+4. O repositório precisa ser público (ou o Pages habilitado no plano
+   correspondente) e o GitHub precisa permitir os escopos do workflow
+   (`contents: read`, `pages: write`, `id-token: write`).
+
+Depois do primeiro deploy, a URL fica disponível em:
+
+```text
+https://girotodenis.github.io/plugin-renda/
+```
+
 ## Como publicar uma nova versão
 
-O workflow [`.github/workflows/publicar-pages.yml`](.github/workflows/publicar-pages.yml)
-é disparado ao enviar uma tag `v*` e publica o plugin no GitHub Pages.
+O workflow é disparado ao enviar uma tag `v*` e publica o plugin no GitHub
+Pages.
 
-1. **Atualize a versão** em `src/main/resources/plugin.properties`:
+1. **Atualize a versão** no `pom.xml`:
 
-   ```properties
-   plugin.version=1.0.1
+   ```xml
+   <version>1.0.1</version>
    ```
 
-   Use SemVer (`MAJOR.MINOR.PATCH`). A versão do descritor deve ser igual à
-   versão da tag.
+   Use SemVer (`MAJOR.MINOR.PATCH`). A tag deve ser exatamente `v` + essa
+   versão. Não edite `plugin.version` no `plugin.properties` (ele usa
+   `${project.version}`).
 
 2. **Faça commit e push** da alteração na branch `main`:
 
    ```bash
-   git add src/main/resources/plugin.properties
+   git add pom.xml
    git commit -m "Bump plugin version to 1.0.1"
    git push origin main
    ```
@@ -59,8 +82,9 @@ O workflow [`.github/workflows/publicar-pages.yml`](.github/workflows/publicar-p
 
 4. O workflow irá automaticamente:
    - instalar `pf4j-common`/`ui-core` da base `girotodenis/NexusMod`;
-   - validar que `plugin.version` é igual à tag;
-   - compilar o plugin e localizar o JAR em `target/`;
+   - compilar o plugin e gerar `target/plugin-renda-<versao>.jar`;
+   - validar que a versão gerada em `target/classes/plugin.properties` é igual
+     à tag;
    - gerar `site/index.html`, `site/plugin.xml`, `site/SHA256SUMS.txt` e
      `site/releases/renda-plugin-<versao>.jar`;
    - publicar `site/` no GitHub Pages.
@@ -74,9 +98,6 @@ O workflow [`.github/workflows/publicar-pages.yml`](.github/workflows/publicar-p
    https://girotodenis.github.io/plugin-renda/releases/renda-plugin-1.0.1.jar
    ```
 
-> **Pré-requisito único do repositório:** em **Settings → Pages**, configure
-> **Build and deployment → Source: GitHub Actions**.
-
 > Cada versão é imutável: não reutilize nem sobrescreva uma tag/JAR já
 > publicado. Para corrigir algo, publique uma nova versão.
 
@@ -84,10 +105,17 @@ O workflow [`.github/workflows/publicar-pages.yml`](.github/workflows/publicar-p
 
 ```bash
 mvn -B -DskipTests package
-python3 scripts/gerar-site.py --jar target/plugin-renda-*.jar --output site
+python3 scripts/gerar-site.py \
+  --jar target/plugin-renda-1.0.0.jar \
+  --properties target/classes/plugin.properties \
+  --version 1.0.0 \
+  --output site
 ```
 
-O diretório `site/` é ignorado pelo Git.
+O diretório `site/` é ignorado pelo Git. Em cada deploy o GitHub Pages
+publica o site gerado para a tag atual (o JAR fica em
+`releases/renda-plugin-<versao>.jar`); o rollback para versões anteriores no
+NexusMod usa o backup local do app.
 
 ## Registrar a versão no catálogo XML
 

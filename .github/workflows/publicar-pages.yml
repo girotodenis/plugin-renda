@@ -43,30 +43,33 @@ jobs:
         shell: bash
         run: mvn -B -f .nexusmod-base/pom.xml -pl pf4j-common,ui-core -am install -DskipTests
 
-      - name: Validar versão da tag contra plugin.properties
+      - name: Build do plugin
+        shell: bash
+        run: mvn -B -DskipTests package
+
+      - name: Validar versão da tag e localizar JAR
         shell: bash
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
-          PROPS="src/main/resources/plugin.properties"
-          test -f "$PROPS" || { echo "Descritor não encontrado: $PROPS"; exit 1; }
+          PROPS="target/classes/plugin.properties"
+          test -f "$PROPS" || { echo "Descritor gerado não encontrado: $PROPS"; exit 1; }
           PROP_VERSION=$(grep -E '^plugin\.version=' "$PROPS" | cut -d= -f2- | tr -d '\r')
           test "$PROP_VERSION" = "$VERSION" || {
-            echo "plugin.version ($PROP_VERSION) difere da tag ($VERSION)"
+            echo "project.version/plugin.version ($PROP_VERSION) difere da tag ($VERSION)"
             exit 1
           }
-
-      - name: Build do plugin
-        shell: bash
-        run: mvn -B -DskipTests package
+          JAR="target/plugin-renda-${VERSION}.jar"
+          test -f "$JAR" || { echo "JAR esperado não encontrado: $JAR"; exit 1; }
+          echo "JAR_PATH=$JAR" >> "$GITHUB_ENV"
+          echo "PLUGIN_VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Gerar site do GitHub Pages
         shell: bash
         run: |
           set -euo pipefail
-          JAR=$(find target -maxdepth 1 -type f -name '*.jar' ! -name 'original-*.jar' | head -n 1)
-          test -n "$JAR" || { echo "JAR não encontrado em target/"; exit 1; }
-          python3 scripts/gerar-site.py --jar "$JAR" --output site
+          python3 scripts/gerar-site.py --jar "$JAR_PATH" --properties target/classes/plugin.properties \
+            --version "$PLUGIN_VERSION" --output site
 
       - name: Configurar Pages
         uses: actions/configure-pages@v5
