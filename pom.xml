@@ -1,0 +1,81 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>com.dsg.nexusmod</groupId>
+	<artifactId>plugin-renda</artifactId>
+	<version>1.0.0</version>
+	<packaging>jar</packaging>
+	<name>NexusMod plugin - Renda</name>
+
+	<properties>
+		<maven.compiler.source>25</maven.compiler.source>
+		<maven.compiler.target>25</maven.compiler.target>
+		<maven.compiler.release>25</maven.compiler.release>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<nexusmod.version>0.0.1</nexusmod.version>
+		<pf4j.version>3.13.0</pf4j.version>
+		<slf4j.version>2.0.17</slf4j.version>
+		<junit.version>5.13.4</junit.version>
+	</properties>
+
+	<dependencies>
+		<!-- API de plugins do NexusMod (instale pf4j-common/ui-core da base localmente ou no CI) -->
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>pf4j-common</artifactId>
+			<version>${nexusmod.version}</version>
+			<scope>compile</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-api</artifactId>
+			<version>${slf4j.version}</version>
+			<scope>provided</scope>
+		</dependency>
+
+		<!-- Usado apenas pela classe manual src/test/.../Teste.java -->
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>ui-core</artifactId>
+			<version>${nexusmod.version}</version>
+			<scope>test</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>${junit.version}</version>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<version>3.16.0</version>
+				<configuration>
+					<release>${maven.compiler.release}</release>
+					<annotationProcessors>
+						<annotationProcessor>
+							org.pf4j.processor.ExtensionAnnotationProcessor
+						</annotationProcessor>
+					</annotationProcessors>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<version>3.5.1</version>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.5.4</version>
+			</plugin>
+		</plugins>
+	</build>
+</project>
