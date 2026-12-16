@@ -11,13 +11,14 @@ publicado de forma independente via **GitHub Pages**.
 
 - **Java 25+**
 - **Maven 3.9+**
-- Acesso à API base do NexusMod (`nexusmod-api` versão `1.0.0`) no repositório
-  Maven local. Na primeira vez (ou após mudanças na base):
+- Acesso aos módulos base do NexusMod (`nexusmod-api` versão `1.0.0` e
+  `nexusmod-presentation`/`nexusmod-infrastructure` usados pelos testes) no
+  repositório Maven local. Na primeira vez (ou após mudanças na base):
 
 ```bash
 git clone https://github.com/girotodenis/NexusMod.git
 cd NexusMod
-mvn -B -pl nexusmod-api -am install -DskipTests
+mvn -B -pl nexusmod-presentation,nexusmod-infrastructure -am install -DskipTests
 ```
 
 ## Compilar localmente
@@ -83,7 +84,8 @@ Pages.
    ```
 
 4. O workflow irá automaticamente:
-   - instalar `nexusmod-api` da base `girotodenis/NexusMod`;
+   - instalar os módulos base do NexusMod (`nexusmod-presentation`,
+     `nexusmod-infrastructure` e dependências, incluindo `nexusmod-api`);
    - compilar o plugin e gerar `target/plugin-renda-<versao>.jar`;
    - validar que a versão gerada em `target/classes/plugin.properties` é igual
      à tag;

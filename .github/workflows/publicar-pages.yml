@@ -39,9 +39,9 @@ jobs:
           java-version: "25"
           cache: maven
 
-      - name: Instalar API base do NexusMod no repositório Maven local
+      - name: Instalar módulos base do NexusMod no repositório Maven local
         shell: bash
-        run: mvn -B -f .nexusmod-base/pom.xml -pl nexusmod-api -am install -DskipTests
+        run: mvn -B -f .nexusmod-base/pom.xml -pl nexusmod-presentation,nexusmod-infrastructure -am install -DskipTests
 
       - name: Build do plugin
         shell: bash
