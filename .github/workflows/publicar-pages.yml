@@ -41,7 +41,7 @@ jobs:
 
       - name: Instalar API base do NexusMod no repositório Maven local
         shell: bash
-        run: mvn -B -f .nexusmod-base/pom.xml -pl pf4j-common,ui-core -am install -DskipTests
+        run: mvn -B -f .nexusmod-base/pom.xml -pl nexusmod-api -am install -DskipTests
 
       - name: Build do plugin
         shell: bash
