@@ -1,88 +1,136 @@
 package com.dsg.nexusmod.renda.presentation.controller;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-import com.dsg.nexusmod.controller.ControllerContent;
-import com.dsg.nexusmod.controller.MenuHost;
-import com.dsg.nexusmod.di.Inject;
-import com.dsg.nexusmod.model.ModelObserver;
-import com.dsg.nexusmod.osgi.PluginServices;
-import com.dsg.nexusmod.renda.application.CarteiraService;
-import com.dsg.nexusmod.renda.domain.Carteira;
-import com.dsg.nexusmod.renda.presentation.model.CarteiraCommand;
-import com.dsg.nexusmod.renda.presentation.model.CarteiraModel;
-import com.dsg.nexusmod.renda.presentation.model.CarteirasModel;
-import com.dsg.nexusmod.renda.presentation.view.TelaCarteiraPanel;
-import com.dsg.nexusmod.ui.lifecycle.OnChange;
-import com.dsg.nexusmod.ui.lifecycle.OnInit;
+import com.dsg.nexusmod.renda.application.RendaServices;
+import com.dsg.nexusmod.renda.domain.Conta;
+import com.dsg.nexusmod.renda.domain.Investimento;
+import com.dsg.nexusmod.renda.domain.Moeda;
+import com.dsg.nexusmod.renda.presentation.dialog.AtualizarValorDialog;
+import com.dsg.nexusmod.renda.presentation.dialog.ContaDialog;
+import com.dsg.nexusmod.renda.presentation.dialog.InvestimentoDialog;
+import com.dsg.nexusmod.renda.presentation.view.CarteiraPanel;
+import com.dsg.nexusmod.ui.TaskNotificationType;
 
-public class CarteiraController implements ControllerContent<TelaCarteiraPanel>,
-		ModelObserver<Carteira>, CarteiraCommand {
+public class CarteiraController extends RendaControllerSupport<CarteiraPanel> {
 
-	private TelaCarteiraPanel panel;
-	private final CarteiraService service;
-	private final PluginServices services;
-	CarteirasModel model;
-	private MenuHost contextApp;
-
-	public CarteiraController() {
-		this(null, null);
-	}
-
-	@Inject
-	public CarteiraController(CarteiraService service, PluginServices services) {
-		this.service = service;
-		this.services = services;
+	public CarteiraController(RendaServices services) {
+		super(new CarteiraPanel(), services);
+		panel.setOnNovaConta(this::novaConta);
+		panel.setOnEditarConta(this::editarConta);
+		panel.setOnExcluirConta(this::excluirConta);
+		panel.setOnNovoInvestimento(this::novoInvestimento);
+		panel.setOnAtualizarInvestimento(this::atualizarValorInvestimento);
+		panel.setOnEditarInvestimento(this::editarInvestimento);
+		panel.setOnExcluirInvestimento(this::excluirInvestimento);
 	}
 
 	@Override
-	public TelaCarteiraPanel getPanel() {
-		return panel;
-	}
-
-	@OnInit
-	public void onInit(MenuHost contextApp) {
-		this.contextApp = contextApp;
-		model = new CarteirasModel(new ArrayList<>());
-		this.panel = new TelaCarteiraPanel(model);
-
-		panel.btnCriarCarteira.addActionListener(e -> contextApp.showContent(new CadastroCarteiraController(this,
-				new CarteiraModel(null, "", "", "", "", this, this), service, services)));
-
-		if (service != null) {
-			List<CarteiraModel> lista = service.listar().stream()
-					.map(c -> new CarteiraModel(c.getId(), c.getNome(), c.getDescricao(),
-							c.getValorInvestido(), c.getRentabilidade(), this, this))
-					.toList();
-			model.add(lista);
-		} else {
-			model.add(List.of(
-					new CarteiraModel(1L, "Carteira Rico", "Renda variavel e FII", "30.000,00", "21%", this, this),
-					new CarteiraModel(2L, "Carteira Santander", "ETF e Renda fixa", "200.000,00", "11%", this, this)));
-		}
-		model.notifyObservers();
-	}
-
-	@OnChange
-	public void onChage(MenuHost contextApp) {
-		this.contextApp = contextApp;
-		model.notifyObservers();
-	}
-
-	@Override
-	public void update(Carteira carteira) {
-		if (model != null) {
-			model.notifyObservers();
+	protected void carregar() {
+		try {
+			List<Conta> contas = services.contas().listar();
+			List<Investimento> investimentos = services.investimentos().listar();
+			Map<Long, List<Investimento>> porConta = new LinkedHashMap<>();
+			for (Investimento investimento : investimentos) {
+				porConta.computeIfAbsent(investimento.contaId(), chave -> new ArrayList<>()).add(investimento);
+			}
+			BigDecimal saldoTotal = contas.stream().map(Conta::saldoAtual).reduce(Moeda.ZERO, BigDecimal::add);
+			BigDecimal totalInvestido = investimentos.stream().map(Investimento::valorAtual).reduce(Moeda.ZERO,
+					BigDecimal::add);
+			panel.atualizar(contas, porConta, saldoTotal, totalInvestido,
+					services.investimentos().distribuicaoPorAtivo());
+		} catch (RuntimeException excecao) {
+			tratarErro(excecao);
 		}
 	}
 
-	@Override
-	public void editar(CarteiraModel model) {
-		contextApp.showContent(new CadastroCarteiraController(this, model, service, services));
+	private void novaConta() {
+		ContaDialog dialog = new ContaDialog(panel, null, services.contas());
+		if (dialog.abrir()) {
+			Conta salva = dialog.getContaSalva();
+			if (salva != null) {
+				services.publicarCarteiraAlterada(salva.id(), salva.nome());
+			}
+			notificar("Instituição cadastrada", TaskNotificationType.SUCCESS);
+			carregar();
+		}
 	}
 
-	@Override
-	public void visualizar(CarteiraModel model) {
+	private void editarConta(Conta conta) {
+		ContaDialog dialog = new ContaDialog(panel, conta, services.contas());
+		if (dialog.abrir()) {
+			Conta salva = dialog.getContaSalva();
+			if (salva != null) {
+				services.publicarCarteiraAlterada(salva.id(), salva.nome());
+			}
+			notificar("Instituição atualizada", TaskNotificationType.SUCCESS);
+			carregar();
+		}
+	}
+
+	private void excluirConta(Conta conta) {
+		if (!confirmar("Excluir a instituição '" + conta.nome() + "'?\n"
+				+ "Contas com transações ou investimentos vinculados não podem ser excluídas.")) {
+			return;
+		}
+		try {
+			services.contas().excluir(conta.id());
+			services.publicarCarteiraAlterada(conta.id(), conta.nome());
+			notificar("Instituição excluída", TaskNotificationType.SUCCESS);
+			carregar();
+		} catch (RuntimeException excecao) {
+			tratarErro(excecao);
+		}
+	}
+
+	private void novoInvestimento(Conta conta) {
+		try {
+			InvestimentoDialog dialog = new InvestimentoDialog(panel, null, conta.id(),
+					services.contas().listar(), services.investimentos());
+			if (dialog.abrir()) {
+				notificar("Investimento cadastrado", TaskNotificationType.SUCCESS);
+				carregar();
+			}
+		} catch (RuntimeException excecao) {
+			tratarErro(excecao);
+		}
+	}
+
+	private void atualizarValorInvestimento(Investimento investimento) {
+		AtualizarValorDialog dialog = new AtualizarValorDialog(panel, investimento, services.investimentos());
+		if (dialog.abrir()) {
+			notificar("Valor do investimento atualizado", TaskNotificationType.SUCCESS);
+			carregar();
+		}
+	}
+
+	private void editarInvestimento(Investimento investimento) {
+		try {
+			InvestimentoDialog dialog = new InvestimentoDialog(panel, investimento, investimento.contaId(),
+					services.contas().listar(), services.investimentos());
+			if (dialog.abrir()) {
+				notificar("Investimento atualizado", TaskNotificationType.SUCCESS);
+				carregar();
+			}
+		} catch (RuntimeException excecao) {
+			tratarErro(excecao);
+		}
+	}
+
+	private void excluirInvestimento(Investimento investimento) {
+		if (!confirmar("Excluir o investimento '" + investimento.ativo() + "' de " + investimento.contaNome() + "?")) {
+			return;
+		}
+		try {
+			services.investimentos().excluir(investimento.id());
+			notificar("Investimento excluído", TaskNotificationType.SUCCESS);
+			carregar();
+		} catch (RuntimeException excecao) {
+			tratarErro(excecao);
+		}
 	}
 }

@@ -4,7 +4,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>com.dsg.nexusmod</groupId>
 	<artifactId>plugin-renda</artifactId>
-	<version>1.1.1</version>
+	<version>2.0.0</version>
 	<packaging>jar</packaging>
 	<name>NexusMod plugin - Renda</name>
 

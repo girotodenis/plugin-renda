@@ -1,0 +1,64 @@
+package com.dsg.nexusmod.renda.application;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+import com.dsg.nexusmod.renda.domain.Conta;
+import com.dsg.nexusmod.renda.domain.Moeda;
+import com.dsg.nexusmod.renda.domain.RegraNegocioException;
+
+public class ContaService {
+
+	private final ContaRepository repository;
+	private final TransacaoRepository transacaoRepository;
+	private final InvestimentoRepository investimentoRepository;
+
+	public ContaService(ContaRepository repository, TransacaoRepository transacaoRepository,
+			InvestimentoRepository investimentoRepository) {
+		this.repository = repository;
+		this.transacaoRepository = transacaoRepository;
+		this.investimentoRepository = investimentoRepository;
+	}
+
+	public List<Conta> listar() {
+		return repository.findAll();
+	}
+
+	public Optional<Conta> buscar(Long id) {
+		return repository.findById(id);
+	}
+
+	public Conta salvar(Conta conta) {
+		if (conta == null) {
+			throw new RegraNegocioException("Dados da conta não informados");
+		}
+		String nome = conta.nome() == null ? "" : conta.nome().trim();
+		if (nome.isEmpty()) {
+			throw new RegraNegocioException("Informe o nome da instituição financeira");
+		}
+		BigDecimal saldoInicial = Moeda.normalizar(conta.saldoInicial());
+		repository.findByNomeIgnoreCase(nome).ifPresent(existente -> {
+			if (conta.id() == null || !existente.id().equals(conta.id())) {
+				throw new RegraNegocioException("Já existe uma instituição chamada '" + nome + "'");
+			}
+		});
+		return repository.save(new Conta(conta.id(), nome, saldoInicial, conta.saldoAtual()));
+	}
+
+	public void excluir(Long id) {
+		Conta conta = repository.findById(id)
+				.orElseThrow(() -> new RegraNegocioException("Conta não encontrada"));
+		long transacoes = transacaoRepository.countByConta(id);
+		if (transacoes > 0) {
+			throw new RegraNegocioException("Não é possível excluir '" + conta.nome() + "': existem " + transacoes
+					+ " transações vinculadas. Remova ou reatribua essas transações primeiro.");
+		}
+		long investimentos = investimentoRepository.countByConta(id);
+		if (investimentos > 0) {
+			throw new RegraNegocioException("Não é possível excluir '" + conta.nome() + "': existem " + investimentos
+					+ " investimentos vinculados. Remova esses investimentos primeiro.");
+		}
+		repository.deleteById(id);
+	}
+}

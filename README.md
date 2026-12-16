@@ -1,7 +1,25 @@
 # plugin-renda
 
-Plugin **Renda** (`renda-plugin`) do NexusMod — módulo de carteiras e ativos,
-publicado de forma independente via **GitHub Pages**.
+Plugin **Renda** (`renda-plugin`) do NexusMod — controle financeiro pessoal
+simplificado, usado como exemplo de persistência via `UnitOfWork` (SQLite) e
+de gráficos desenhados com Swing/Java2D. Publicado de forma independente via
+**GitHub Pages**.
+
+## Funcionalidades
+
+- **Início (Dashboard)**: saldo total em conta, total investido, patrimônio
+  total, resumo do mês atual (entradas x saídas), gráfico de barras dos últimos
+  6 meses e rosca de investimentos por instituição.
+- **Extrato**: lançamentos em ordem cronológica com indicador verde/vermelho,
+  filtros por mês, tipo (entrada/saída) e banco, além de edição e exclusão.
+- **Carteira e Bancos**: cadastro/edição/exclusão de instituições financeiras,
+  visão agrupada por banco/corretora, investimentos por ativo com atualização
+  rápida de valor e gráfico de distribuição por ativo.
+
+Valores monetários usam `BigDecimal` no domínio e são persistidos como
+centavos inteiros (`INTEGER`) no SQLite para evitar erros de arredondamento.
+As tabelas do plugin (`renda_conta`, `renda_transacao`, `renda_investimento`)
+são criadas automaticamente pelo próprio plugin em `db/app.db`.
 
 - Repositório: https://github.com/girotodenis/plugin-renda
 - Página do plugin (GitHub Pages): https://girotodenis.github.io/plugin-renda/
@@ -59,7 +77,7 @@ Pages.
 1. **Atualize a versão** no `pom.xml`:
 
    ```xml
-   <version>1.1.1</version>
+   <version>2.0.0</version>
    ```
 
    Use SemVer (`MAJOR.MINOR.PATCH`). A tag deve ser exatamente `v` + essa
@@ -71,7 +89,7 @@ Pages.
 
    ```bash
    git add pom.xml src/main/resources/plugin.properties
-   git commit -m "Bump plugin version to 1.1.1"
+   git commit -m "Bump plugin version to 2.0.0"
    git push origin main
    ```
 
@@ -79,8 +97,8 @@ Pages.
    mensagem seja publicada em `<notes>` no `plugin.xml`:
 
    ```bash
-   git tag -a v1.1.1 -m "Descrição da mudança."
-   git push origin v1.1.1
+   git tag -a v2.0.0 -m "Descrição da mudança."
+   git push origin v2.0.0
    ```
 
 4. O workflow irá automaticamente:
@@ -103,7 +121,7 @@ Pages.
    https://girotodenis.github.io/plugin-renda/
    https://girotodenis.github.io/plugin-renda/plugin.xml
    https://girotodenis.github.io/plugin-renda/SHA256SUMS.txt
-   https://girotodenis.github.io/plugin-renda/releases/renda-plugin-1.1.1.jar
+   https://girotodenis.github.io/plugin-renda/releases/renda-plugin-2.0.0.jar
    ```
 
 > Cada versão é imutável: não reutilize nem sobrescreva uma tag/JAR já
@@ -114,9 +132,9 @@ Pages.
 ```bash
 mvn -B -DskipTests package
 python3 scripts/gerar-site.py \
-  --jar target/plugin-renda-1.1.1.jar \
+  --jar target/plugin-renda-2.0.0.jar \
   --properties target/classes/plugin.properties \
-  --version 1.1.1 \
+  --version 2.0.0 \
   --notes "Descrição da mudança." \
   --output site
 ```
@@ -135,7 +153,7 @@ no `plugin.xml` do próprio repositório do plugin, gerado pelo workflow:
 ```xml
 <plugin id="renda-plugin">
   <name>Renda</name>
-  <description>Modulo de controle de investimentos</description>
+  <description>Controle financeiro pessoal - exemplo de banco SQLite (UnitOfWork) e graficos</description>
   <url>https://girotodenis.github.io/plugin-renda/</url>
 </plugin>
 ```
@@ -153,7 +171,7 @@ do repositório de catálogo:
 python3 scripts/atualizar-catalogo.py \
   --id renda-plugin \
   --name "Renda" \
-  --description "Modulo de controle de investimentos" \
+  --description "Controle financeiro pessoal - exemplo de banco SQLite (UnitOfWork) e graficos" \
   --url https://girotodenis.github.io/plugin-renda/
 ```
 
@@ -166,9 +184,14 @@ NexusMod.
 plugin-renda/
 ├── .github/workflows/publicar-pages.yml   # build + deploy no GitHub Pages
 ├── scripts/gerar-site.py                  # gera site/, plugin.xml e SHA256SUMS.txt
-├── src/main/java/...                      # código do plugin (PF4J)
+├── src/main/java/com/dsg/nexusmod/renda/
+│   ├── RendaActivator.java                # Plugin PF4J + extensão ScreenProvider
+│   ├── domain/                            # Conta, Transacao, Investimento, Moeda, ResumoFinanceiro
+│   ├── application/                       # Ports, serviços de caso de uso e DashboardService
+│   ├── infrastructure/                    # Repositórios SQLite via UnitOfWork e RendaSchema
+│   └── presentation/                      # Controllers, diálogos, painéis e gráficos Java2D
 ├── src/main/resources/plugin.properties   # descritor (inclui homepage e minAppVersion)
-├── src/test/java/...                      # classe manual de teste
+├── src/test/java/...                      # testes de persistência, dashboard, gráficos e extensão
 ├── pom.xml                                # build standalone (Java 25)
 └── README.md
 ```

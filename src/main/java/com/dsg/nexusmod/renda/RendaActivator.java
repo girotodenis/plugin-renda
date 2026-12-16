@@ -10,10 +10,18 @@ import org.slf4j.LoggerFactory;
 
 import com.dsg.nexusmod.di.Inject;
 import com.dsg.nexusmod.osgi.PluginServices;
-import com.dsg.nexusmod.renda.application.CarteiraRepository;
-import com.dsg.nexusmod.renda.application.CarteiraService;
-import com.dsg.nexusmod.renda.infrastructure.SqliteCarteiraRepository;
+import com.dsg.nexusmod.osgi.UnitOfWork;
+import com.dsg.nexusmod.renda.application.ContaService;
+import com.dsg.nexusmod.renda.application.DashboardService;
+import com.dsg.nexusmod.renda.application.InvestimentoService;
+import com.dsg.nexusmod.renda.application.RendaServices;
+import com.dsg.nexusmod.renda.application.TransacaoService;
+import com.dsg.nexusmod.renda.infrastructure.SqliteContaRepository;
+import com.dsg.nexusmod.renda.infrastructure.SqliteInvestimentoRepository;
+import com.dsg.nexusmod.renda.infrastructure.SqliteTransacaoRepository;
 import com.dsg.nexusmod.renda.presentation.controller.CarteiraController;
+import com.dsg.nexusmod.renda.presentation.controller.DashboardController;
+import com.dsg.nexusmod.renda.presentation.controller.ExtratoController;
 import com.dsg.nexusmod.ui.ScreenDefinition;
 import com.dsg.nexusmod.ui.ScreenProvider;
 import com.dsg.nexusmod.ui.lifecycle.OnDispose;
@@ -33,37 +41,59 @@ public class RendaActivator extends Plugin {
 		@Inject
 		private PluginServices services;
 
-		private CarteiraRepository repository;
-		private CarteiraService carteiraService;
+		private RendaServices renda;
 
 		@OnInit
 		void onInit() {
 			services.scope().session().put("renda.eventBus", services.events());
-			repository = new SqliteCarteiraRepository(services.unitOfWork());
-			carteiraService = new CarteiraService(repository);
+			UnitOfWork unitOfWork = services.unitOfWork();
+			SqliteContaRepository contaRepository = new SqliteContaRepository(unitOfWork);
+			SqliteTransacaoRepository transacaoRepository = new SqliteTransacaoRepository(unitOfWork);
+			SqliteInvestimentoRepository investimentoRepository = new SqliteInvestimentoRepository(unitOfWork);
+			ContaService contas = new ContaService(contaRepository, transacaoRepository, investimentoRepository);
+			TransacaoService transacoes = new TransacaoService(transacaoRepository, contaRepository);
+			InvestimentoService investimentos = new InvestimentoService(investimentoRepository, contaRepository);
+			DashboardService dashboard = new DashboardService(contaRepository, transacaoRepository,
+					investimentoRepository);
+			renda = new RendaServices(contas, transacoes, investimentos, dashboard, services.events());
 			log.debug("Plugin Renda configurado");
 		}
 
 		@OnDispose
 		void onDispose() {
-			repository = null;
-			carteiraService = null;
+			renda = null;
 		}
 
 		@Override
 		public List<ScreenDefinition> screens() {
-			if (carteiraService == null) {
+			if (renda == null) {
 				throw new IllegalStateException("Plugin Renda ainda não inicializado");
 			}
-			ScreenDefinition carteira = ScreenDefinition.builder()
-					.id("renda.carteira")
-					.title("Carteira")
-					.group("Meu Dinenhiro")
-					.order(1)
-					.iconDescription("FileChooser.detailsViewIcon")
-					.factory(() -> new CarteiraController(carteiraService, services))
-					.build();
-			return List.of(carteira);
+			return List.of(
+					ScreenDefinition.builder()
+							.id("renda.dashboard")
+							.title("Início")
+							.group("Meu Dinheiro")
+							.order(1)
+							.iconDescription("FileChooser.homeFolderIcon")
+							.factory(() -> new DashboardController(renda))
+							.build(),
+					ScreenDefinition.builder()
+							.id("renda.extrato")
+							.title("Extrato")
+							.group("Meu Dinheiro")
+							.order(2)
+							.iconDescription("FileChooser.listViewIcon")
+							.factory(() -> new ExtratoController(renda))
+							.build(),
+					ScreenDefinition.builder()
+							.id("renda.carteira")
+							.title("Carteira e Bancos")
+							.group("Meu Dinheiro")
+							.order(3)
+							.iconDescription("FileChooser.detailsViewIcon")
+							.factory(() -> new CarteiraController(renda))
+							.build());
 		}
 	}
 }
