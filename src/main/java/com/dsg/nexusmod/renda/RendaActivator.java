@@ -1,6 +1,6 @@
 package com.dsg.nexusmod.renda;
 
-import javax.swing.UIManager;
+import java.util.List;
 
 import org.pf4j.Extension;
 import org.pf4j.Plugin;
@@ -8,13 +8,16 @@ import org.pf4j.PluginWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.dsg.nexusmod.controller.MenuHost;
-import com.dsg.nexusmod.controller.MenuItem;
-import com.dsg.nexusmod.osgi.OsgiPlugin;
+import com.dsg.nexusmod.di.Inject;
 import com.dsg.nexusmod.osgi.PluginServices;
-import com.dsg.nexusmod.osgi.PluginServicesAware;
-import com.dsg.nexusmod.renda.controller.CarteiraController;
-import com.dsg.nexusmod.ui.ItemMenu;
+import com.dsg.nexusmod.renda.application.CarteiraRepository;
+import com.dsg.nexusmod.renda.application.CarteiraService;
+import com.dsg.nexusmod.renda.infrastructure.SqliteCarteiraRepository;
+import com.dsg.nexusmod.renda.presentation.controller.CarteiraController;
+import com.dsg.nexusmod.ui.ScreenDefinition;
+import com.dsg.nexusmod.ui.ScreenProvider;
+import com.dsg.nexusmod.ui.lifecycle.OnDispose;
+import com.dsg.nexusmod.ui.lifecycle.OnInit;
 
 public class RendaActivator extends Plugin {
 
@@ -25,34 +28,42 @@ public class RendaActivator extends Plugin {
 	}
 
 	@Extension
-	public static class OsgiPluginImpl implements OsgiPlugin {
-		@Override
-		public void configure(PluginServices services) {
-			// Estado compartilhado do plugin fica no PluginScope do host.
-			services.scope().session().put("renda.eventBus", services.events());
-			log.debug("Plugin Renda configurado");
-		}
-	}
+	public static class RendaExtension implements ScreenProvider {
 
-	@Extension
-	public static class ItemMenuImpl implements ItemMenu, PluginServicesAware {
-
+		@Inject
 		private PluginServices services;
 
-		@Override
-		public void bindServices(PluginServices services) {
-			this.services = services;
+		private CarteiraRepository repository;
+		private CarteiraService carteiraService;
+
+		@OnInit
+		void onInit() {
+			services.scope().session().put("renda.eventBus", services.events());
+			repository = new SqliteCarteiraRepository(services.unitOfWork());
+			carteiraService = new CarteiraService(repository);
+			log.debug("Plugin Renda configurado");
+		}
+
+		@OnDispose
+		void onDispose() {
+			repository = null;
+			carteiraService = null;
 		}
 
 		@Override
-		public void addItemMenu(MenuHost root, com.dsg.nexusmod.osgi.Plugin plugin) {
-			root.addMenuItem(MenuItem.builder()
-					.text("Carteira")
+		public List<ScreenDefinition> screens() {
+			if (carteiraService == null) {
+				throw new IllegalStateException("Plugin Renda ainda não inicializado");
+			}
+			ScreenDefinition carteira = ScreenDefinition.builder()
+					.id("renda.carteira")
+					.title("Carteira")
 					.group("Meu Dinenhiro")
 					.order(1)
-					.icon(UIManager.getIcon("FileChooser.detailsViewIcon"))
-					.controller(() -> new CarteiraController(services))
-					.build());
+					.iconDescription("FileChooser.detailsViewIcon")
+					.factory(() -> new CarteiraController(carteiraService, services))
+					.build();
+			return List.of(carteira);
 		}
 	}
 }

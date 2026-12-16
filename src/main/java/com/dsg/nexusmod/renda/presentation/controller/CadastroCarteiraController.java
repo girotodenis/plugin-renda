@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.renda.controller;
+package com.dsg.nexusmod.renda.presentation.controller;
 
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.controller.MenuHost;
@@ -6,8 +6,9 @@ import com.dsg.nexusmod.controller.NotificationService;
 import com.dsg.nexusmod.events.CarteiraAlteradaEvent;
 import com.dsg.nexusmod.events.EventBus;
 import com.dsg.nexusmod.osgi.PluginServices;
-import com.dsg.nexusmod.renda.model.CarteiraModel;
-import com.dsg.nexusmod.renda.view.CadastroCarteiraPanel;
+import com.dsg.nexusmod.renda.application.CarteiraService;
+import com.dsg.nexusmod.renda.presentation.model.CarteiraModel;
+import com.dsg.nexusmod.renda.presentation.view.CadastroCarteiraPanel;
 import com.dsg.nexusmod.ui.TaskNotificationType;
 import com.dsg.nexusmod.ui.lifecycle.OnChange;
 import com.dsg.nexusmod.ui.lifecycle.OnHide;
@@ -18,6 +19,7 @@ public class CadastroCarteiraController implements ControllerContent<CadastroCar
 	CadastroCarteiraPanel panel;
 	CarteiraController pai;
 	CarteiraModel model;
+	private final CarteiraService service;
 	private final PluginServices services;
 	private NotificationService notifications;
 	private EventBus eventBus;
@@ -28,12 +30,14 @@ public class CadastroCarteiraController implements ControllerContent<CadastroCar
 	}
 
 	public CadastroCarteiraController(CarteiraController pai, CarteiraModel model) {
-		this(pai, model, null);
+		this(pai, model, null, null);
 	}
 
-	public CadastroCarteiraController(CarteiraController pai, CarteiraModel model, PluginServices services) {
+	public CadastroCarteiraController(CarteiraController pai, CarteiraModel model, CarteiraService service,
+			PluginServices services) {
 		this.model = model;
 		this.pai = pai;
+		this.service = service;
 		this.services = services;
 	}
 
@@ -59,10 +63,16 @@ public class CadastroCarteiraController implements ControllerContent<CadastroCar
 				if (isCreate) {
 					model.getModel().setRentabilidade("0%");
 					model.getModel().setValorInvestido("0");
-					model.getModel().setId(Long.valueOf(this.model.getNome().hashCode()));
-					pai.model.add(this.model);
 				}
 				var carteira = model.getModel();
+				if (service != null) {
+					service.salvar(carteira);
+				} else if (carteira.getId() == null) {
+					carteira.setId((long) this.model.getNome().hashCode());
+				}
+				if (isCreate) {
+					pai.model.add(this.model);
+				}
 				if (eventBus != null) {
 					eventBus.publish(new CarteiraAlteradaEvent(carteira.getId(), carteira.getNome()));
 				}
@@ -79,8 +89,8 @@ public class CadastroCarteiraController implements ControllerContent<CadastroCar
 	}
 
 	private void bindUi(MenuHost contextApp) {
-		if (contextApp instanceof NotificationService service) {
-			this.notifications = service;
+		if (contextApp instanceof NotificationService notificationService) {
+			this.notifications = notificationService;
 		}
 		if (services != null && services.events() != null) {
 			this.eventBus = services.events();

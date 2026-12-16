@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.renda.view;
+package com.dsg.nexusmod.renda.presentation.view;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -19,7 +19,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.border.LineBorder;
 
-import com.dsg.nexusmod.renda.entidade.Acao;
+import com.dsg.nexusmod.renda.domain.Acao;
 
 public class TelaAcoesPanel extends JPanel {
     private List<Acao> listaAcoes; // Lista de ações

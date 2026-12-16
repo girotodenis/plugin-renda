@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.renda.model;
+package com.dsg.nexusmod.renda.presentation.model;
 
 public interface CarteiraCommand {
 	

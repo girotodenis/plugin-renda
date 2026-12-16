@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.renda.view;
+package com.dsg.nexusmod.renda.presentation.view;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -19,10 +19,10 @@ import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
 
 import com.dsg.nexusmod.model.ModelObserver;
-import com.dsg.nexusmod.renda.model.CarteiraCommand;
-import com.dsg.nexusmod.renda.model.CarteiraCommand.COMMAND;
-import com.dsg.nexusmod.renda.model.CarteiraModel;
-import com.dsg.nexusmod.renda.model.CarteirasModel;
+import com.dsg.nexusmod.renda.presentation.model.CarteiraCommand;
+import com.dsg.nexusmod.renda.presentation.model.CarteiraCommand.COMMAND;
+import com.dsg.nexusmod.renda.presentation.model.CarteiraModel;
+import com.dsg.nexusmod.renda.presentation.model.CarteirasModel;
 
 public class TelaCarteiraPanel extends JPanel implements ModelObserver<List<CarteiraModel>> {
 

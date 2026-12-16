@@ -13,7 +13,7 @@
 		<maven.compiler.target>25</maven.compiler.target>
 		<maven.compiler.release>25</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<nexusmod.version>0.0.1</nexusmod.version>
+		<nexusmod.version>1.0.0</nexusmod.version>
 		<pf4j.version>3.13.0</pf4j.version>
 		<slf4j.version>2.0.17</slf4j.version>
 		<junit.version>5.13.4</junit.version>
@@ -23,7 +23,7 @@
 		<!-- API de plugins do NexusMod (instale pf4j-common/ui-core da base localmente ou no CI) -->
 		<dependency>
 			<groupId>com.dsg.nexusmod</groupId>
-			<artifactId>pf4j-common</artifactId>
+			<artifactId>nexusmod-api</artifactId>
 			<version>${nexusmod.version}</version>
 			<scope>compile</scope>
 		</dependency>
@@ -38,8 +38,14 @@
 		<!-- Usado apenas pela classe manual src/test/.../Teste.java -->
 		<dependency>
 			<groupId>com.dsg.nexusmod</groupId>
-			<artifactId>ui-core</artifactId>
-			<version>${nexusmod.version}</version>
+			<artifactId>nexusmod-presentation</artifactId>
+			<version>0.0.1</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>nexusmod-infrastructure</artifactId>
+			<version>0.0.1</version>
 			<scope>test</scope>
 		</dependency>
 

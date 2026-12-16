@@ -1,9 +1,9 @@
-package com.dsg.nexusmod.renda.model;
+package com.dsg.nexusmod.renda.domain;
 
 import java.util.HashMap;
 import java.util.Map;
 
-import com.dsg.nexusmod.renda.entidade.Carteira;
+import com.dsg.nexusmod.renda.domain.Carteira;
 
 public class CarteiraValidator implements Validator<Carteira> {
     @Override

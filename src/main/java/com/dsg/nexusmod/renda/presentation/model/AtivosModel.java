@@ -1,11 +1,11 @@
-package com.dsg.nexusmod.renda.model;
+package com.dsg.nexusmod.renda.presentation.model;
 
 import java.util.List;
 
 import com.dsg.nexusmod.model.ModelObserver;
 import com.dsg.nexusmod.model.ObservableModel;
-import com.dsg.nexusmod.renda.entidade.Ativo;
-import com.dsg.nexusmod.renda.entidade.Carteira;
+import com.dsg.nexusmod.renda.domain.Ativo;
+import com.dsg.nexusmod.renda.domain.Carteira;
 
 public class AtivosModel {
 
