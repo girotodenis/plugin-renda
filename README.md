@@ -58,26 +58,28 @@ Pages.
 1. **Atualize a versão** no `pom.xml`:
 
    ```xml
-   <version>1.0.1</version>
+   <version>1.0.2</version>
    ```
 
    Use SemVer (`MAJOR.MINOR.PATCH`). A tag deve ser exatamente `v` + essa
    versão. Não edite `plugin.version` no `plugin.properties` (ele usa
-   `${project.version}`).
+   `${project.version}`). Se a nova versão exigir uma versão mínima do
+   NexusMod, ajuste `plugin.minAppVersion` em `plugin.properties`.
 
 2. **Faça commit e push** da alteração na branch `main`:
 
    ```bash
-   git add pom.xml
-   git commit -m "Bump plugin version to 1.0.1"
+   git add pom.xml src/main/resources/plugin.properties
+   git commit -m "Bump plugin version to 1.0.2"
    git push origin main
    ```
 
-3. **Crie e envie a tag** correspondente:
+3. **Crie e envie a tag** correspondente. Prefira tag anotada para que a
+   mensagem seja publicada em `<notes>` no `plugin.xml`:
 
    ```bash
-   git tag v1.0.1
-   git push origin v1.0.1
+   git tag -a v1.0.2 -m "Descrição da mudança."
+   git push origin v1.0.2
    ```
 
 4. O workflow irá automaticamente:
@@ -89,13 +91,17 @@ Pages.
      `site/releases/renda-plugin-<versao>.jar`;
    - publicar `site/` no GitHub Pages.
 
+   O `site/plugin.xml` contém todos os metadados da versão publicada:
+   `version`, `downloadUrl`, `sha256`, `sizeBytes`, `minAppVersion`, `notes`
+   (mensagem da tag) e `publishedAt`.
+
 5. Confira os arquivos publicados:
 
    ```text
    https://girotodenis.github.io/plugin-renda/
    https://girotodenis.github.io/plugin-renda/plugin.xml
    https://girotodenis.github.io/plugin-renda/SHA256SUMS.txt
-   https://girotodenis.github.io/plugin-renda/releases/renda-plugin-1.0.1.jar
+   https://girotodenis.github.io/plugin-renda/releases/renda-plugin-1.0.2.jar
    ```
 
 > Cada versão é imutável: não reutilize nem sobrescreva uma tag/JAR já
@@ -106,9 +112,10 @@ Pages.
 ```bash
 mvn -B -DskipTests package
 python3 scripts/gerar-site.py \
-  --jar target/plugin-renda-1.0.0.jar \
+  --jar target/plugin-renda-1.0.1.jar \
   --properties target/classes/plugin.properties \
-  --version 1.0.0 \
+  --version 1.0.1 \
+  --notes "Descrição da mudança." \
   --output site
 ```
 
@@ -117,35 +124,39 @@ publica o site gerado para a tag atual (o JAR fica em
 `releases/renda-plugin-<versao>.jar`); o rollback para versões anteriores no
 NexusMod usa o backup local do app.
 
-## Registrar a versão no catálogo XML
+## Catálogo XML
 
-O aplicativo descobre atualizações por um catálogo XML central (repositório
-`girotodenis/nexusmod-plugins-index`, por exemplo). Após publicar a versão,
-atualize a entrada `renda-plugin` no `plugins.xml` do catálogo:
+O catálogo central do NexusMod guarda apenas os dados de descoberta do
+plugin (`id`, nome, descrição e URL). Os metadados da versão publicada ficam
+no `plugin.xml` do próprio repositório do plugin, gerado pelo workflow:
 
 ```xml
 <plugin id="renda-plugin">
   <name>Renda</name>
-  <version>1.0.1</version>
   <description>Modulo de controle de investimentos</description>
   <url>https://girotodenis.github.io/plugin-renda/</url>
-  <downloadUrl>https://girotodenis.github.io/plugin-renda/releases/renda-plugin-1.0.1.jar</downloadUrl>
-  <sha256>COLE_AQUI_O_SHA256_DO_JAR</sha256>
-  <sizeBytes>COLE_AQUI_O_TAMANHO_EM_BYTES</sizeBytes>
-  <minAppVersion>0.0.1</minAppVersion>
-  <releaseNotes>Descrição da mudança.</releaseNotes>
-  <publishedAt>2026-12-15T12:00:00Z</publishedAt>
 </plugin>
 ```
 
-- `sha256` e `sizeBytes` disponíveis em
-  `https://girotodenis.github.io/plugin-renda/SHA256SUMS.txt` e no
-  `plugin.xml` publicado.
-- Se `downloadUrl` for omitido, o app assume
-  `https://girotodenis.github.io/plugin-renda/releases/<plugin.id>-<version>.jar`,
-  que corresponde a `renda-plugin-<version>.jar`.
-- A URL do catálogo XML fica configurável em **Configurações → Plugins** no
-  NexusMod.
+O app consulta `https://girotodenis.github.io/plugin-renda/plugin.xml` para
+obter `version`, `downloadUrl`, `sha256`, `sizeBytes`, `minAppVersion`,
+`notes` e `publishedAt`. Por isso, depois que o plugin já está cadastrado no
+catálogo, **publicar uma nova versão não exige alterar o catálogo central**:
+basta enviar a nova tag do plugin.
+
+Se precisar ajustar nome, descrição ou URL no catálogo central, use o script
+do repositório de catálogo:
+
+```bash
+python3 scripts/atualizar-catalogo.py \
+  --id renda-plugin \
+  --name "Renda" \
+  --description "Modulo de controle de investimentos" \
+  --url https://girotodenis.github.io/plugin-renda/
+```
+
+A URL do catálogo XML fica configurável em **Configurações → Plugins** no
+NexusMod.
 
 ## Estrutura do repositório
 
@@ -154,7 +165,7 @@ plugin-renda/
 ├── .github/workflows/publicar-pages.yml   # build + deploy no GitHub Pages
 ├── scripts/gerar-site.py                  # gera site/, plugin.xml e SHA256SUMS.txt
 ├── src/main/java/...                      # código do plugin (PF4J)
-├── src/main/resources/plugin.properties   # descritor (inclui plugin.homepage)
+├── src/main/resources/plugin.properties   # descritor (inclui homepage e minAppVersion)
 ├── src/test/java/...                      # classe manual de teste
 ├── pom.xml                                # build standalone (Java 25)
 └── README.md

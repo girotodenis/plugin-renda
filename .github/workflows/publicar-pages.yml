@@ -68,8 +68,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          NOTES=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" || true)
           python3 scripts/gerar-site.py --jar "$JAR_PATH" --properties target/classes/plugin.properties \
-            --version "$PLUGIN_VERSION" --output site
+            --version "$PLUGIN_VERSION" --output site --notes "$NOTES"
 
       - name: Configurar Pages
         uses: actions/configure-pages@v5
