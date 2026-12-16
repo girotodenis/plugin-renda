@@ -2,12 +2,35 @@ package com.dsg.nexusmod.renda.model;
 
 import java.util.List;
 
-import com.dsg.nexusmod.model.ModelAbstract;
+import com.dsg.nexusmod.model.ModelObserver;
+import com.dsg.nexusmod.model.ObservableModel;
 
-public class CarteirasModel extends ModelAbstract<List<CarteiraModel>> {
+public class CarteirasModel {
+
+    private final ObservableModel<List<CarteiraModel>> observable;
 
     public CarteirasModel(List<CarteiraModel> carteiras) {
-        super(carteiras);
+        this.observable = new ObservableModel<>(carteiras);
+    }
+
+    public List<CarteiraModel> getModel() {
+        return observable.getModel();
+    }
+
+    public void addObserver(ModelObserver<List<CarteiraModel>> observer) {
+        observable.addObserver(observer);
+    }
+
+    public void removeObserver(ModelObserver<List<CarteiraModel>> observer) {
+        observable.removeObserver(observer);
+    }
+
+    public void clearObservers() {
+        observable.clearObservers();
+    }
+
+    public void notifyObservers() {
+        observable.notifyObservers();
     }
 
 	public void add(List<CarteiraModel> lista) {

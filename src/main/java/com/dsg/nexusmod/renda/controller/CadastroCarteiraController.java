@@ -4,12 +4,12 @@ import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.controller.ControllerRoot;
 import com.dsg.nexusmod.renda.model.CarteiraModel;
 import com.dsg.nexusmod.renda.view.CadastroCarteiraPanel;
-import com.dsg.nexusmod.ui.OnChange;
-import com.dsg.nexusmod.ui.OnHide;
-import com.dsg.nexusmod.ui.OnInit;
 import com.dsg.nexusmod.ui.TaskNotificationType;
+import com.dsg.nexusmod.ui.lifecycle.OnChange;
+import com.dsg.nexusmod.ui.lifecycle.OnHide;
+import com.dsg.nexusmod.ui.lifecycle.OnInit;
 
-public class CadastroCarteiraController implements ControllerContent<CadastroCarteiraPanel>, OnInit, OnChange, OnHide{
+public class CadastroCarteiraController implements ControllerContent<CadastroCarteiraPanel> {
 
 	CadastroCarteiraPanel panel;
 	CarteiraController pai;
@@ -26,11 +26,11 @@ public class CadastroCarteiraController implements ControllerContent<CadastroCar
 		this.pai = pai;
 	}
 
-	@Override
+	@OnInit
 	public void onInit(ControllerRoot contextApp) {	
 	}
 
-	@Override
+	@OnChange
 	public void onChage(ControllerRoot contextApp) {
 		
 		if (this.panel != null) {
@@ -67,7 +67,7 @@ public class CadastroCarteiraController implements ControllerContent<CadastroCar
 		this.model.notifyObservers();
 	}
 
-	@Override
+	@OnHide
 	public void onHide() {
 		if (this.panel != null) {
 			this.model.removeObserver(this.panel);

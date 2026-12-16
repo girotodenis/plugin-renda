@@ -11,10 +11,10 @@ import com.dsg.nexusmod.renda.model.CarteiraCommand;
 import com.dsg.nexusmod.renda.model.CarteiraModel;
 import com.dsg.nexusmod.renda.model.CarteirasModel;
 import com.dsg.nexusmod.renda.view.TelaCarteiraPanel;
-import com.dsg.nexusmod.ui.OnChange;
-import com.dsg.nexusmod.ui.OnInit;
+import com.dsg.nexusmod.ui.lifecycle.OnChange;
+import com.dsg.nexusmod.ui.lifecycle.OnInit;
 
-public class CarteiraController implements ControllerContent<TelaCarteiraPanel>, OnInit, OnChange, 
+public class CarteiraController implements ControllerContent<TelaCarteiraPanel>, 
 ModelObserver<Carteira>, CarteiraCommand {
 
 	private TelaCarteiraPanel panel;
@@ -31,7 +31,7 @@ ModelObserver<Carteira>, CarteiraCommand {
 		return panel;
 	}
 	
-	@Override
+	@OnInit
 	public void onInit(ControllerRoot contextApp) {
 		this.contextApp=contextApp;
 		
@@ -51,7 +51,7 @@ ModelObserver<Carteira>, CarteiraCommand {
 		model.notifyObservers();
 	}
 	
-	@Override
+	@OnChange
 	public void onChage(ControllerRoot contextApp) {
 		
         model.notifyObservers();
