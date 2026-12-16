@@ -1,7 +1,9 @@
 package com.dsg.nexusmod.renda.controller;
 
 import com.dsg.nexusmod.controller.ControllerContent;
+import com.dsg.nexusmod.renda.RendaActivator;
 import com.dsg.nexusmod.controller.ControllerRoot;
+import com.dsg.nexusmod.events.CarteiraAlteradaEvent;
 import com.dsg.nexusmod.renda.model.CarteiraModel;
 import com.dsg.nexusmod.renda.view.CadastroCarteiraPanel;
 import com.dsg.nexusmod.ui.TaskNotificationType;
@@ -53,7 +55,10 @@ public class CadastroCarteiraController implements ControllerContent<CadastroCar
 					model.getModel().setId(Long.valueOf(this.model.getNome().hashCode()));
 					pai.model.add(this.model);
 				}
-				
+
+				var carteira = model.getModel();
+				RendaActivator.publicarEvento(new CarteiraAlteradaEvent(carteira.getId(), carteira.getNome()));
+
 				contextApp.showContent(pai);
 			});
 		} 

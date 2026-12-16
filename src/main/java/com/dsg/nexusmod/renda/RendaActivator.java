@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.dsg.nexusmod.controller.ControllerRoot;
+import com.dsg.nexusmod.events.EventBus;
 import com.dsg.nexusmod.controller.MenuItem;
 import com.dsg.nexusmod.osgi.CoreResourses;
 import com.dsg.nexusmod.osgi.OsgiPlugin;
@@ -32,6 +33,21 @@ public class RendaActivator extends Plugin {
 		public void load(CoreResourses resourses) {
 			RendaActivator.resourses = resourses;
 		}
+    }
+
+    public static EventBus eventBus() {
+        CoreResourses current = resourses;
+        return current == null ? null : current.getEventBus();
+    }
+
+    public static void publicarEvento(Object evento) {
+        if (evento == null) {
+            return;
+        }
+        EventBus bus = eventBus();
+        if (bus != null) {
+            bus.publish(evento);
+        }
     }
    
  
