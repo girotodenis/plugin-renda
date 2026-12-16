@@ -1,29 +1,52 @@
-package com.dsg.nexusmod.renda.model;
+package com.dsg.nexusmod.renda.presentation.model;
 
 import java.util.Map;
 
-import com.dsg.nexusmod.model.ModelAbstract;
 import com.dsg.nexusmod.model.ModelObserver;
-import com.dsg.nexusmod.renda.entidade.Carteira;
+import com.dsg.nexusmod.model.ObservableModel;
+import com.dsg.nexusmod.renda.domain.Carteira;
+import com.dsg.nexusmod.renda.domain.CarteiraValidator;
+import com.dsg.nexusmod.renda.domain.Validator;
 
-public class CarteiraModel extends ModelAbstract<Carteira>{
+public class CarteiraModel {
 
+	private final ObservableModel<Carteira> observable;
 	private CarteiraCommand command = null;
 	 private Validator<Carteira> validator;
 	 
 	public CarteiraModel(Carteira carteira) {
-		super(carteira);
+		this.observable = new ObservableModel<>(carteira);
 		this.validator = new CarteiraValidator();
 	}
 	
 	public CarteiraModel(Long id, String nome, String descricao, String valorInvestido, String rentabilidade, 
 			ModelObserver<Carteira> obsevador,CarteiraCommand command) {
-		super(new Carteira(id, nome, descricao, valorInvestido, rentabilidade));
+		this.observable = new ObservableModel<>(new Carteira(id, nome, descricao, valorInvestido, rentabilidade));
 		addObserver(obsevador);
 		this.command = command;
 		this.validator = new CarteiraValidator();
 	}
 	
+	public Carteira getModel() {
+		return observable.getModel();
+	}
+
+	public void addObserver(ModelObserver<Carteira> observer) {
+		observable.addObserver(observer);
+	}
+
+	public void removeObserver(ModelObserver<Carteira> observer) {
+		observable.removeObserver(observer);
+	}
+
+	public void clearObservers() {
+		observable.clearObservers();
+	}
+
+	public void notifyObservers() {
+		observable.notifyObservers();
+	}
+
 	public void setCommand(CarteiraCommand command) {
 		this.command = command;
 	}

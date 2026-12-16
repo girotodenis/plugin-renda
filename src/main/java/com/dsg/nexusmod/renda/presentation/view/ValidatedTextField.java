@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.renda.view;
+package com.dsg.nexusmod.renda.presentation.view;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -7,41 +7,36 @@ import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.border.Border;
 
-public class ValidatedTextArea extends JPanel {
-    private JTextArea textArea;
+public class ValidatedTextField extends JPanel {
+    private JTextField textField;
     private JLabel errorLabel;
     private Border defaultBorder;
     
-    public ValidatedTextArea(int rows, int columns) {
+    public ValidatedTextField() {
         setLayout(new BorderLayout(0, 2));
         
-        textArea = new JTextArea(rows, columns);
-        textArea.setLineWrap(true);
-        textArea.setWrapStyleWord(true);
-        
-        JScrollPane scrollPane = new JScrollPane(textArea);
-        defaultBorder = scrollPane.getBorder();
+        textField = new JTextField();
+        defaultBorder = textField.getBorder();
         
         errorLabel = new JLabel();
         errorLabel.setForeground(Color.RED);
         errorLabel.setFont(new Font(errorLabel.getFont().getName(), Font.PLAIN, 10));
         errorLabel.setVisible(false);
         
-        add(scrollPane, BorderLayout.CENTER);
+        add(textField, BorderLayout.CENTER);
         add(errorLabel, BorderLayout.SOUTH);
     }
     
-    public JTextArea getTextArea() {
-        return textArea;
+    public JTextField getTextField() {
+        return textField;
     }
     
     public void setError(String errorMessage) {
         if (errorMessage != null && !errorMessage.isEmpty()) {
-            textArea.setBorder(BorderFactory.createLineBorder(Color.RED));
+            textField.setBorder(BorderFactory.createLineBorder(Color.RED));
             errorLabel.setText(errorMessage);
             errorLabel.setVisible(true);
         } else {
@@ -50,15 +45,15 @@ public class ValidatedTextArea extends JPanel {
     }
     
     public void clearError() {
-        textArea.setBorder(null);
+        textField.setBorder(defaultBorder);
         errorLabel.setVisible(false);
     }
     
     public String getText() {
-        return textArea.getText();
+        return textField.getText();
     }
     
     public void setText(String text) {
-        textArea.setText(text);
+        textField.setText(text);
     }
 }

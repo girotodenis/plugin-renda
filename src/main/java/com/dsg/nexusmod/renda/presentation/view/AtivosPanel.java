@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.renda.view;
+package com.dsg.nexusmod.renda.presentation.view;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -20,8 +20,8 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
 import com.dsg.nexusmod.model.ModelObserver;
-import com.dsg.nexusmod.renda.entidade.Ativo;
-import com.dsg.nexusmod.renda.model.AtivosModel;
+import com.dsg.nexusmod.renda.domain.Ativo;
+import com.dsg.nexusmod.renda.presentation.model.AtivosModel;
 
 public class AtivosPanel extends JPanel implements ModelObserver<List<Ativo>> {
 

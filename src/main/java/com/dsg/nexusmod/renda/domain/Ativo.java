@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.renda.entidade;
+package com.dsg.nexusmod.renda.domain;
 
 public class Ativo {
 	private String codigo;

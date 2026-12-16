@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.renda.view;
+package com.dsg.nexusmod.renda.presentation.view;
 
 import java.awt.BorderLayout;
 

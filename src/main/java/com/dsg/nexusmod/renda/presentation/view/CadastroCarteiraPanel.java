@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.renda.view;
+package com.dsg.nexusmod.renda.presentation.view;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -13,8 +13,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import com.dsg.nexusmod.model.ModelObserver;
-import com.dsg.nexusmod.renda.entidade.Carteira;
-import com.dsg.nexusmod.renda.model.CarteiraModel;
+import com.dsg.nexusmod.renda.domain.Carteira;
+import com.dsg.nexusmod.renda.presentation.model.CarteiraModel;
 
 public class CadastroCarteiraPanel extends JPanel implements ModelObserver<Carteira> {
     

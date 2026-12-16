@@ -11,13 +11,13 @@ publicado de forma independente via **GitHub Pages**.
 
 - **Java 25+**
 - **Maven 3.9+**
-- Acesso à API base do NexusMod (`pf4j-common` e `ui-core` versão `0.0.1`)
-  no repositório Maven local. Na primeira vez (ou após mudanças na base):
+- Acesso à API base do NexusMod (`nexusmod-api` versão `1.0.0`) no repositório
+  Maven local. Na primeira vez (ou após mudanças na base):
 
 ```bash
 git clone https://github.com/girotodenis/NexusMod.git
 cd NexusMod
-mvn -B -pl pf4j-common,ui-core -am install -DskipTests
+mvn -B -pl nexusmod-api -am install -DskipTests
 ```
 
 ## Compilar localmente
@@ -58,7 +58,7 @@ Pages.
 1. **Atualize a versão** no `pom.xml`:
 
    ```xml
-   <version>1.0.2</version>
+   <version>1.1.0</version>
    ```
 
    Use SemVer (`MAJOR.MINOR.PATCH`). A tag deve ser exatamente `v` + essa
@@ -70,7 +70,7 @@ Pages.
 
    ```bash
    git add pom.xml src/main/resources/plugin.properties
-   git commit -m "Bump plugin version to 1.0.2"
+   git commit -m "Bump plugin version to 1.1.0"
    git push origin main
    ```
 
@@ -78,12 +78,12 @@ Pages.
    mensagem seja publicada em `<notes>` no `plugin.xml`:
 
    ```bash
-   git tag -a v1.0.2 -m "Descrição da mudança."
-   git push origin v1.0.2
+   git tag -a v1.1.0 -m "Descrição da mudança."
+   git push origin v1.1.0
    ```
 
 4. O workflow irá automaticamente:
-   - instalar `pf4j-common`/`ui-core` da base `girotodenis/NexusMod`;
+   - instalar `nexusmod-api` da base `girotodenis/NexusMod`;
    - compilar o plugin e gerar `target/plugin-renda-<versao>.jar`;
    - validar que a versão gerada em `target/classes/plugin.properties` é igual
      à tag;
@@ -101,7 +101,7 @@ Pages.
    https://girotodenis.github.io/plugin-renda/
    https://girotodenis.github.io/plugin-renda/plugin.xml
    https://girotodenis.github.io/plugin-renda/SHA256SUMS.txt
-   https://girotodenis.github.io/plugin-renda/releases/renda-plugin-1.0.2.jar
+   https://girotodenis.github.io/plugin-renda/releases/renda-plugin-1.1.0.jar
    ```
 
 > Cada versão é imutável: não reutilize nem sobrescreva uma tag/JAR já
@@ -112,9 +112,9 @@ Pages.
 ```bash
 mvn -B -DskipTests package
 python3 scripts/gerar-site.py \
-  --jar target/plugin-renda-1.0.1.jar \
+  --jar target/plugin-renda-1.1.0.jar \
   --properties target/classes/plugin.properties \
-  --version 1.0.1 \
+  --version 1.1.0 \
   --notes "Descrição da mudança." \
   --output site
 ```
