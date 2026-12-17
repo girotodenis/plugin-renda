@@ -8,22 +8,36 @@ import com.dsg.nexusmod.renda.domain.FatiaGrafico;
 import com.dsg.nexusmod.renda.domain.Investimento;
 import com.dsg.nexusmod.renda.domain.Moeda;
 import com.dsg.nexusmod.renda.domain.RegraNegocioException;
+import com.dsg.nexusmod.telemetry.Auditoria;
+import com.dsg.nexusmod.telemetry.AuditoriaInput;
+import com.dsg.nexusmod.telemetry.Telemetria;
 
-public class InvestimentoService {
+public class InvestimentoService implements InvestimentoOperacoes {
 
 	private final InvestimentoRepository repository;
 	private final ContaRepository contaRepository;
+	private final RendaTelemetria telemetria;
 
 	public InvestimentoService(InvestimentoRepository repository, ContaRepository contaRepository) {
-		this.repository = repository;
-		this.contaRepository = contaRepository;
+		this(repository, contaRepository, RendaTelemetria.noop());
 	}
 
+	public InvestimentoService(InvestimentoRepository repository, ContaRepository contaRepository,
+			RendaTelemetria telemetria) {
+		this.repository = repository;
+		this.contaRepository = contaRepository;
+		this.telemetria = telemetria == null ? RendaTelemetria.noop() : telemetria;
+	}
+
+	@Override
 	public List<Investimento> listar() {
 		return repository.findAll();
 	}
 
-	public Investimento salvar(Investimento investimento) {
+	@Override
+	@Telemetria("investimento")
+	@Auditoria(value = "salvarInvestimento", categoria = RendaTelemetria.CATEGORIA)
+	public Investimento salvar(@AuditoriaInput Investimento investimento) {
 		if (investimento == null) {
 			throw new RegraNegocioException("Dados do investimento não informados");
 		}
@@ -41,12 +55,21 @@ public class InvestimentoService {
 		if (valor.signum() < 0) {
 			throw new RegraNegocioException("O valor atual do investimento não pode ser negativo");
 		}
-		LocalDate atualizadoEm = investimento.atualizadoEm() == null ? LocalDate.now() : investimento.atualizadoEm();
-		return repository.save(new Investimento(investimento.id(), ativo, investimento.contaId(),
-				investimento.contaNome(), valor, atualizadoEm));
+		LocalDate atualizadoEm = investimento.atualizadoEm() == null ? LocalDate.now()
+				: investimento.atualizadoEm();
+		Investimento salvo = repository.save(new Investimento(investimento.id(), ativo,
+				investimento.contaId(), investimento.contaNome(), valor, atualizadoEm));
+		if (investimento.id() == null) {
+			telemetria.investimentoCriado();
+		}
+		return salvo;
 	}
 
-	public Investimento atualizarValor(Long id, BigDecimal valorAtual) {
+	@Override
+	@Telemetria(value = "investimento", operacao = "atualizar_valor")
+	@Auditoria(value = "atualizarValorInvestimento", categoria = RendaTelemetria.CATEGORIA)
+	public Investimento atualizarValor(@AuditoriaInput Long id,
+			@AuditoriaInput("valorAtual") BigDecimal valorAtual) {
 		if (id == null) {
 			throw new RegraNegocioException("Investimento não informado");
 		}
@@ -54,20 +77,28 @@ public class InvestimentoService {
 		if (valor.signum() < 0) {
 			throw new RegraNegocioException("O valor atual do investimento não pode ser negativo");
 		}
-		repository.findById(id).orElseThrow(() -> new RegraNegocioException("Investimento não encontrado"));
+		repository.findById(id)
+				.orElseThrow(() -> new RegraNegocioException("Investimento não encontrado"));
 		return repository.atualizarValor(id, valor);
 	}
 
-	public void excluir(Long id) {
-		if (id != null) {
-			repository.deleteById(id);
+	@Override
+	@Telemetria(value = "investimento", operacao = "excluir")
+	@Auditoria(value = "excluirInvestimento", categoria = RendaTelemetria.CATEGORIA)
+	public void excluir(@AuditoriaInput Long id) {
+		if (id == null) {
+			return;
 		}
+		repository.deleteById(id);
+		telemetria.investimentoExcluido();
 	}
 
+	@Override
 	public List<FatiaGrafico> distribuicaoPorInstituicao() {
 		return Distribuicao.agrupar(repository.findAll(), Investimento::contaNome);
 	}
 
+	@Override
 	public List<FatiaGrafico> distribuicaoPorAtivo() {
 		return Distribuicao.agrupar(repository.findAll(), Investimento::ativo);
 	}

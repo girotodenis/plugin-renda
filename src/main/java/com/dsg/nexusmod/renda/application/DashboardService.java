@@ -15,8 +15,9 @@ import com.dsg.nexusmod.renda.domain.ResumoFinanceiro;
 import com.dsg.nexusmod.renda.domain.ResumoMensal;
 import com.dsg.nexusmod.renda.domain.TipoTransacao;
 import com.dsg.nexusmod.renda.domain.Transacao;
+import com.dsg.nexusmod.telemetry.Telemetria;
 
-public class DashboardService {
+public class DashboardService implements DashboardOperacoes {
 
 	private static final int MESES_HISTORICO = 6;
 
@@ -31,6 +32,8 @@ public class DashboardService {
 		this.investimentoRepository = investimentoRepository;
 	}
 
+	@Override
+	@Telemetria(value = "dashboard", operacao = "resumo")
 	public ResumoFinanceiro resumo(YearMonth mesReferencia) {
 		YearMonth mes = mesReferencia == null ? YearMonth.now() : mesReferencia;
 

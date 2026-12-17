@@ -13,7 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.ListCellRenderer;
 
-import com.dsg.nexusmod.renda.application.TransacaoService;
+import com.dsg.nexusmod.renda.application.TransacaoOperacoes;
 import com.dsg.nexusmod.renda.domain.Conta;
 import com.dsg.nexusmod.renda.domain.Moeda;
 import com.dsg.nexusmod.renda.domain.TipoTransacao;
@@ -26,7 +26,7 @@ public class TransacaoDialog extends AbstractFormDialog {
 	private static final String[] CATEGORIAS = { "Alimentação", "Salário", "Lazer", "Moradia", "Transporte", "Saúde",
 			"Educação", "Investimentos", "Outros" };
 
-	private final TransacaoService service;
+	private final TransacaoOperacoes service;
 	private final Transacao existente;
 	private final List<Conta> contas;
 	private final JComboBox<TipoTransacao> comboTipo = new JComboBox<>(TipoTransacao.values());
@@ -36,7 +36,7 @@ public class TransacaoDialog extends AbstractFormDialog {
 	private final JComboBox<String> comboCategoria = new JComboBox<>(CATEGORIAS);
 	private final JComboBox<Conta> comboConta;
 
-	public TransacaoDialog(Component pai, Transacao existente, List<Conta> contas, TransacaoService service) {
+	public TransacaoDialog(Component pai, Transacao existente, List<Conta> contas, TransacaoOperacoes service) {
 		super(pai, existente == null ? "Nova transação" : "Editar transação");
 		this.service = service;
 		this.existente = existente;

@@ -8,26 +8,41 @@ import com.dsg.nexusmod.renda.domain.Moeda;
 import com.dsg.nexusmod.renda.domain.RegraNegocioException;
 import com.dsg.nexusmod.renda.domain.TipoTransacao;
 import com.dsg.nexusmod.renda.domain.Transacao;
+import com.dsg.nexusmod.telemetry.Auditoria;
+import com.dsg.nexusmod.telemetry.AuditoriaInput;
+import com.dsg.nexusmod.telemetry.Telemetria;
 
-public class TransacaoService {
+public class TransacaoService implements TransacaoOperacoes {
 
 	private final TransacaoRepository repository;
 	private final ContaRepository contaRepository;
+	private final RendaTelemetria telemetria;
 
 	public TransacaoService(TransacaoRepository repository, ContaRepository contaRepository) {
-		this.repository = repository;
-		this.contaRepository = contaRepository;
+		this(repository, contaRepository, RendaTelemetria.noop());
 	}
 
+	public TransacaoService(TransacaoRepository repository, ContaRepository contaRepository,
+			RendaTelemetria telemetria) {
+		this.repository = repository;
+		this.contaRepository = contaRepository;
+		this.telemetria = telemetria == null ? RendaTelemetria.noop() : telemetria;
+	}
+
+	@Override
 	public List<Transacao> listar(YearMonth mes, TipoTransacao tipo, Long contaId) {
 		return repository.buscar(mes == null ? null : mes.toString(), tipo, contaId);
 	}
 
+	@Override
 	public List<Transacao> listarTodas() {
 		return repository.buscar(null, null, null);
 	}
 
-	public Transacao salvar(Transacao transacao) {
+	@Override
+	@Telemetria(value = "transacao", operacao = "salvar")
+	@Auditoria(value = "salvarTransacao", categoria = RendaTelemetria.CATEGORIA)
+	public Transacao salvar(@AuditoriaInput Transacao transacao) {
 		if (transacao == null) {
 			throw new RegraNegocioException("Dados da transação não informados");
 		}
@@ -48,15 +63,25 @@ public class TransacaoService {
 			throw new RegraNegocioException("Conta selecionada não encontrada");
 		}
 		String descricao = transacao.descricao() == null ? "" : transacao.descricao().trim();
-		String categoria = transacao.categoria() == null || transacao.categoria().isBlank() ? "Sem categoria"
+		String categoria = transacao.categoria() == null || transacao.categoria().isBlank()
+				? "Sem categoria"
 				: transacao.categoria().trim();
-		return repository.save(new Transacao(transacao.id(), transacao.tipo(), valor, transacao.data(), descricao,
-				categoria, transacao.contaId(), transacao.contaNome()));
+		Transacao salva = repository.save(new Transacao(transacao.id(), transacao.tipo(), valor,
+				transacao.data(), descricao, categoria, transacao.contaId(), transacao.contaNome()));
+		if (transacao.id() == null) {
+			telemetria.transacaoCriada();
+		}
+		return salva;
 	}
 
-	public void excluir(Long id) {
-		if (id != null) {
-			repository.deleteById(id);
+	@Override
+	@Telemetria(value = "transacao", operacao = "excluir")
+	@Auditoria(value = "excluirTransacao", categoria = RendaTelemetria.CATEGORIA)
+	public void excluir(@AuditoriaInput Long id) {
+		if (id == null) {
+			return;
 		}
+		repository.deleteById(id);
+		telemetria.transacaoExcluida();
 	}
 }

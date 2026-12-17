@@ -21,6 +21,30 @@ centavos inteiros (`INTEGER`) no SQLite para evitar erros de arredondamento.
 As tabelas do plugin (`renda_conta`, `renda_transacao`, `renda_investimento`)
 são criadas automaticamente pelo próprio plugin em `db/app.db`.
 
+## Telemetria e auditoria
+
+O plugin produz sinais pelo `TelemetryPort` exposto em `PluginServices` usando
+as anotações de `nexusmod-api`:
+
+- **Métricas**: `@Telemetria` nos métodos de `ContaService`,
+  `TransacaoService`, `InvestimentoService` e `DashboardService` gera timers
+  `<recurso>.operacao`, contadores `<recurso>.operacoes` (`result=success|failure`)
+  e gauges `contas`, `transacoes` e `investimentos`.
+- **Auditoria** (categoria `RENDA`): `@Auditoria` registra as operações
+  `salvarConta`, `excluirConta`, `salvarTransacao`, `excluirTransacao`,
+  `salvarInvestimento`, `atualizarValorInvestimento` e `excluirInvestimento`.
+  Parâmetros `@AuditoriaInput` e o resultado do método entram nos metadados; o
+  `id` do resultado vira o alvo do registro. Exceções viram `FAILURE`/`ERROR`
+  por padrão (configurável na anotação). O ciclo de vida emite `INICIAR` e
+  `ENCERRAR`.
+- Os serviços são expostos por interfaces (`ContaOperacoes`,
+  `TransacaoOperacoes`, `InvestimentoOperacoes`, `DashboardOperacoes`) e
+  envolvidos por `services.telemetry().envolver(...)` em `RendaActivator`.
+
+Para consumir esses sinais nos demos, instale o `plugin-demo-telemetria` e o
+`plugin-demo-auditoria`; a categoria `RENDA` está na allowlist do demo de
+auditoria.
+
 - Repositório: https://github.com/girotodenis/plugin-renda
 - Página do plugin (GitHub Pages): https://girotodenis.github.io/plugin-renda/
 - JAR publicado: `https://girotodenis.github.io/plugin-renda/releases/renda-plugin-<versao>.jar`
@@ -187,7 +211,7 @@ plugin-renda/
 ├── src/main/java/com/dsg/nexusmod/renda/
 │   ├── RendaActivator.java                # Plugin PF4J + extensão ScreenProvider
 │   ├── domain/                            # Conta, Transacao, Investimento, Moeda, ResumoFinanceiro
-│   ├── application/                       # Ports, serviços de caso de uso e DashboardService
+│   ├── application/                       # Ports, interfaces instrumentadas, serviços e RendaTelemetria
 │   ├── infrastructure/                    # Repositórios SQLite via UnitOfWork e RendaSchema
 │   └── presentation/                      # Controllers, diálogos, painéis e gráficos Java2D
 ├── src/main/resources/plugin.properties   # descritor (inclui homepage e minAppVersion)
