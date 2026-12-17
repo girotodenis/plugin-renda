@@ -71,6 +71,7 @@
 				<version>3.16.0</version>
 				<configuration>
 					<release>${maven.compiler.release}</release>
+					<parameters>true</parameters>
 					<annotationProcessors>
 						<annotationProcessor>
 							org.pf4j.processor.ExtensionAnnotationProcessor

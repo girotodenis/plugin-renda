@@ -23,17 +23,23 @@ são criadas automaticamente pelo próprio plugin em `db/app.db`.
 
 ## Telemetria e auditoria
 
-O plugin produz sinais pelo `TelemetryPort` exposto em `PluginServices`:
+O plugin produz sinais pelo `TelemetryPort` exposto em `PluginServices` usando
+as anotações de `nexusmod-api`:
 
-- **Métricas**: timers `<recurso>.operacao` (`conta`, `transacao`,
-  `investimento`, `dashboard`), contadores `<recurso>.operacoes` com tags
-  `operation` e `result=success|failure`, e gauges `contas`, `transacoes` e
-  `investimentos`.
-- **Auditoria** (categoria `RENDA`): eventos de ciclo de vida (`INICIAR`,
-  `ENCERRAR`) e operações `CONTA_*`, `TRANSACAO_*`, `INVESTIMENTO_*` com
-  `Outcome`, `Severity`, alvo e metadados do domínio. Falhas de regra de
-  negócio são auditadas como `DENIED`/`WARN`; exceções inesperadas como
-  `FAILURE`/`ERROR`.
+- **Métricas**: `@Telemetria` nos métodos de `ContaService`,
+  `TransacaoService`, `InvestimentoService` e `DashboardService` gera timers
+  `<recurso>.operacao`, contadores `<recurso>.operacoes` (`result=success|failure`)
+  e gauges `contas`, `transacoes` e `investimentos`.
+- **Auditoria** (categoria `RENDA`): `@Auditoria` registra as operações
+  `salvarConta`, `excluirConta`, `salvarTransacao`, `excluirTransacao`,
+  `salvarInvestimento`, `atualizarValorInvestimento` e `excluirInvestimento`.
+  Parâmetros `@AuditoriaInput` e o resultado do método entram nos metadados; o
+  `id` do resultado vira o alvo do registro. Exceções viram `FAILURE`/`ERROR`
+  por padrão (configurável na anotação). O ciclo de vida emite `INICIAR` e
+  `ENCERRAR`.
+- Os serviços são expostos por interfaces (`ContaOperacoes`,
+  `TransacaoOperacoes`, `InvestimentoOperacoes`, `DashboardOperacoes`) e
+  envolvidos por `services.telemetry().envolver(...)` em `RendaActivator`.
 
 Para consumir esses sinais nos demos, instale o `plugin-demo-telemetria` e o
 `plugin-demo-auditoria`; a categoria `RENDA` está na allowlist do demo de
@@ -205,7 +211,7 @@ plugin-renda/
 ├── src/main/java/com/dsg/nexusmod/renda/
 │   ├── RendaActivator.java                # Plugin PF4J + extensão ScreenProvider
 │   ├── domain/                            # Conta, Transacao, Investimento, Moeda, ResumoFinanceiro
-│   ├── application/                       # Ports, serviços de caso de uso, DashboardService e RendaTelemetria
+│   ├── application/                       # Ports, interfaces instrumentadas, serviços e RendaTelemetria
 │   ├── infrastructure/                    # Repositórios SQLite via UnitOfWork e RendaSchema
 │   └── presentation/                      # Controllers, diálogos, painéis e gráficos Java2D
 ├── src/main/resources/plugin.properties   # descritor (inclui homepage e minAppVersion)

@@ -11,7 +11,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.ListCellRenderer;
 
-import com.dsg.nexusmod.renda.application.InvestimentoService;
+import com.dsg.nexusmod.renda.application.InvestimentoOperacoes;
 import com.dsg.nexusmod.renda.domain.Conta;
 import com.dsg.nexusmod.renda.domain.Investimento;
 import com.dsg.nexusmod.renda.domain.Moeda;
@@ -22,7 +22,7 @@ public class InvestimentoDialog extends AbstractFormDialog {
 	private static final String[] ATIVOS = { "CDB", "Ações", "FIIs", "Tesouro Direto", "Reserva de Emergência",
 			"Fundo de Investimento", "Outros" };
 
-	private final InvestimentoService service;
+	private final InvestimentoOperacoes service;
 	private final Investimento existente;
 	private final List<Conta> contas;
 	private final Long contaPadraoId;
@@ -31,7 +31,7 @@ public class InvestimentoDialog extends AbstractFormDialog {
 	private final JTextField campoValor = new JTextField(16);
 
 	public InvestimentoDialog(Component pai, Investimento existente, Long contaPadraoId, List<Conta> contas,
-			InvestimentoService service) {
+			InvestimentoOperacoes service) {
 		super(pai, existente == null ? "Novo investimento" : "Editar investimento");
 		this.service = service;
 		this.existente = existente;

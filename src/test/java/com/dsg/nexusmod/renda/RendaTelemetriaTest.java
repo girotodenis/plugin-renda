@@ -1,11 +1,13 @@
 package com.dsg.nexusmod.renda;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,73 +15,135 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import com.dsg.nexusmod.database.DatabaseSession;
+import com.dsg.nexusmod.database.SessionFactory;
+import com.dsg.nexusmod.json.JsonObject;
+import com.dsg.nexusmod.renda.application.ContaOperacoes;
+import com.dsg.nexusmod.renda.application.ContaService;
+import com.dsg.nexusmod.renda.application.InvestimentoOperacoes;
+import com.dsg.nexusmod.renda.application.InvestimentoService;
 import com.dsg.nexusmod.renda.application.RendaTelemetria;
+import com.dsg.nexusmod.renda.application.TransacaoOperacoes;
+import com.dsg.nexusmod.renda.application.TransacaoService;
+import com.dsg.nexusmod.renda.domain.Conta;
+import com.dsg.nexusmod.renda.domain.Investimento;
 import com.dsg.nexusmod.renda.domain.RegraNegocioException;
+import com.dsg.nexusmod.renda.domain.TipoTransacao;
+import com.dsg.nexusmod.renda.domain.Transacao;
+import com.dsg.nexusmod.renda.infrastructure.SqliteContaRepository;
+import com.dsg.nexusmod.renda.infrastructure.SqliteInvestimentoRepository;
+import com.dsg.nexusmod.renda.infrastructure.SqliteTransacaoRepository;
 import com.dsg.nexusmod.telemetry.AuditRecord;
 import com.dsg.nexusmod.telemetry.Counter;
 import com.dsg.nexusmod.telemetry.Gauge;
 import com.dsg.nexusmod.telemetry.Outcome;
 import com.dsg.nexusmod.telemetry.Severity;
+import com.dsg.nexusmod.telemetry.TelemetriaAspecto;
 import com.dsg.nexusmod.telemetry.TelemetryPort;
 import com.dsg.nexusmod.telemetry.Timer;
 
 class RendaTelemetriaTest {
 
-	@Test
-	void medeSucessoERegistraAuditoriaDetalhada() {
-		FakePort port = new FakePort();
-		RendaTelemetria telemetria = new RendaTelemetria(port, "renda-plugin");
+	@TempDir
+	Path tempDir;
 
-		String resultado = telemetria.medir("conta", "salvar", () -> "ok");
-		assertEquals("ok", resultado);
+	private SessionFactory factory;
+	private FakePort port;
+	private RendaTelemetria gauges;
+	private SqliteContaRepository contaRepository;
+	private SqliteTransacaoRepository transacaoRepository;
+	private SqliteInvestimentoRepository investimentoRepository;
 
-		assertEquals(1, port.getCounter("conta.operacoes", Map.of("operation", "salvar", "result", "success")).value);
-		assertEquals(0, port.getCounter("conta.operacoes", Map.of("operation", "salvar", "result", "failure")).value);
-		assertEquals(1, port.getTimer("conta.operacao", Map.of("operation", "salvar")).count);
+	@BeforeEach
+	void abrirBanco() {
+		factory = new SessionFactory(tempDir);
+		DatabaseSession session = (DatabaseSession) factory.openSession();
+		contaRepository = new SqliteContaRepository(session);
+		transacaoRepository = new SqliteTransacaoRepository(session);
+		investimentoRepository = new SqliteInvestimentoRepository(session);
+		port = new FakePort();
+		gauges = new RendaTelemetria(port);
+	}
 
-		telemetria.auditSucesso("CONTA_CRIAR", "conta", 7L, "Conta criada: Nubank",
-				Map.of("saldoInicial", new BigDecimal("10.00")));
-
-		AuditRecord record = port.audits.get(0);
-		assertEquals("RENDA", record.category());
-		assertEquals("CONTA_CRIAR", record.action());
-		assertEquals("conta", record.targetType());
-		assertEquals("7", record.targetId());
-		assertEquals(Outcome.SUCCESS, record.outcome());
-		assertEquals(Severity.INFO, record.severity());
-		assertEquals(0, new BigDecimal("10.00")
-				.compareTo(record.metadata().getNumber("saldoInicial").orElseThrow()));
+	@AfterEach
+	void fecharBanco() {
+		gauges.close();
+		if (factory != null) {
+			factory.close();
+		}
 	}
 
 	@Test
-	void falhaDeRegraNegocioAuditaComoDeniedEMantemGauges() {
-		FakePort port = new FakePort();
-		RendaTelemetria telemetria = new RendaTelemetria(port, "renda-plugin");
-		assertEquals(3, port.gauges.size());
+	void anotacoesProduzemMetricasEAuditoriaComEntradaEResultado() {
+		ContaOperacoes contas = port.envolver(ContaOperacoes.class,
+				new ContaService(contaRepository, transacaoRepository, investimentoRepository, gauges),
+				RendaTelemetria.CATEGORIA);
 
-		assertThrows(RegraNegocioException.class, () -> telemetria.medir("conta", "salvar", () -> {
-			throw new RegraNegocioException("Já existe uma instituição chamada 'Nubank'");
-		}));
-		telemetria.auditFalha("CONTA_CRIAR", "conta", 7L, "Falha ao salvar conta",
-				new RegraNegocioException("Já existe uma instituição chamada 'Nubank'"));
+		Conta conta = contas.salvar(new Conta(null, "Nubank", new BigDecimal("100.00"), null));
+		assertNotNull(conta.id());
+		assertEquals(1, port.getGauge("contas").value());
 
-		assertEquals(1, port.getCounter("conta.operacoes", Map.of("operation", "salvar", "result", "failure")).value);
-		assertEquals(1, port.getTimer("conta.operacao", Map.of("operation", "salvar")).count);
 		AuditRecord record = port.audits.get(0);
-		assertEquals(Outcome.DENIED, record.outcome());
-		assertEquals(Severity.WARN, record.severity());
-		assertEquals("RegraNegocioException", record.metadata().getString("erroTipo").orElseThrow());
+		assertEquals("RENDA", record.category());
+		assertEquals("salvarConta", record.action());
+		assertEquals("conta", record.targetType());
+		assertEquals(String.valueOf(conta.id()), record.targetId());
+		assertEquals(Outcome.SUCCESS, record.outcome());
+		JsonObject entrada = record.metadata().getObject("conta").orElseThrow();
+		assertEquals("Nubank", entrada.getString("nome").orElseThrow());
+		JsonObject resultado = record.metadata().getObject(TelemetriaAspecto.METADATA_RESULTADO).orElseThrow();
+		assertEquals(String.valueOf(conta.id()), resultado.getNumber("id").orElseThrow().toString());
+		assertEquals(1, port.getCounter("conta.operacoes",
+				Map.of("operation", "salvar", "result", "success")).value);
+		assertEquals(1, port.getTimer("conta.operacao", Map.of("operation", "salvar")).count);
 
-		telemetria.atualizarContagens(2, 5, 1);
-		assertEquals(2, port.gauges.get("contas").value());
-		telemetria.contaCriada();
-		assertEquals(3, port.gauges.get("contas").value());
-		telemetria.contaExcluida();
-		assertEquals(2, port.gauges.get("contas").value());
-		telemetria.close();
-		assertTrue(port.gauges.values().stream().allMatch(FakeGauge::isClosed));
+		assertThrows(RegraNegocioException.class,
+				() -> contas.salvar(new Conta(null, "Nubank", BigDecimal.ONE, null)));
+		AuditRecord falha = port.audits.get(1);
+		assertEquals("salvarConta", falha.action());
+		assertEquals(Outcome.FAILURE, falha.outcome());
+		assertEquals(Severity.ERROR, falha.severity());
+		assertEquals("RegraNegocioException", falha.metadata().getString("erroTipo").orElseThrow());
+		assertEquals(1, port.getCounter("conta.operacoes",
+				Map.of("operation", "salvar", "result", "failure")).value);
+	}
+
+	@Test
+	void investimentoETransacaoUsamOperacaoPadraoEIdDoInput() {
+		ContaOperacoes contas = port.envolver(ContaOperacoes.class,
+				new ContaService(contaRepository, transacaoRepository, investimentoRepository, gauges),
+				RendaTelemetria.CATEGORIA);
+		TransacaoOperacoes transacoes = port.envolver(TransacaoOperacoes.class,
+				new TransacaoService(transacaoRepository, contaRepository, gauges),
+				RendaTelemetria.CATEGORIA);
+		InvestimentoOperacoes investimentos = port.envolver(InvestimentoOperacoes.class,
+				new InvestimentoService(investimentoRepository, contaRepository, gauges),
+				RendaTelemetria.CATEGORIA);
+
+		Conta conta = contas.salvar(new Conta(null, "Carteira", new BigDecimal("500.00"), null));
+		Transacao transacao = transacoes.salvar(new Transacao(null, TipoTransacao.ENTRADA,
+				new BigDecimal("50.00"), LocalDate.of(2026, 6, 1), "Bônus", "Salário", conta.id(), null));
+		assertNotNull(transacao.id());
+		Investimento investimento = investimentos.salvar(new Investimento(null, "CDB", conta.id(),
+				conta.nome(), new BigDecimal("200.00"), LocalDate.of(2026, 6, 1)));
+		assertNotNull(investimento.id());
+
+		investimentos.atualizarValor(investimento.id(), new BigDecimal("250.00"));
+		AuditRecord atualizacao = port.audits.get(port.audits.size() - 1);
+		assertEquals("atualizarValorInvestimento", atualizacao.action());
+		assertEquals(String.valueOf(investimento.id()), atualizacao.targetId());
+		assertEquals(0, new BigDecimal("250.00")
+				.compareTo(atualizacao.metadata().getNumber("valorAtual").orElseThrow()));
+		assertEquals("50.00", transacao.valor().setScale(2).toPlainString());
+		assertEquals(1, port.getTimer("investimento.operacao", Map.of("operation", "salvar")).count);
+		assertEquals(1, port.getTimer("investimento.operacao", Map.of("operation", "atualizar_valor")).count);
+		assertEquals(1, port.getTimer("transacao.operacao", Map.of("operation", "salvar")).count);
+		assertEquals(1, port.getGauge("investimentos").value());
 	}
 
 	private static final class FakePort implements TelemetryPort {
@@ -118,8 +182,12 @@ class RendaTelemetriaTest {
 			return timers.getOrDefault(key(name, tags), new FakeTimer());
 		}
 
+		FakeGauge getGauge(String name) {
+			return gauges.getOrDefault(name, new FakeGauge(() -> 0));
+		}
+
 		private static String key(String name, Map<String, String> tags) {
-			return name + new TreeMap<>(tags == null ? Map.of() : tags);
+			return name + "|" + new TreeMap<>(tags == null ? Map.of() : tags);
 		}
 	}
 
@@ -141,36 +209,28 @@ class RendaTelemetriaTest {
 
 	private static final class FakeTimer implements Timer {
 		private long count;
-		private long totalNanos;
 
 		@Override
 		public void record(Duration duration) {
 			if (duration != null && !duration.isNegative()) {
 				count++;
-				totalNanos += duration.toNanos();
 			}
 		}
 	}
 
 	private static final class FakeGauge implements Gauge {
 		private final Supplier<Number> supplier;
-		private boolean closed;
 
 		FakeGauge(Supplier<Number> supplier) {
 			this.supplier = supplier;
 		}
 
-		Number value() {
-			return supplier.get();
-		}
-
-		boolean isClosed() {
-			return closed;
+		int value() {
+			return supplier.get().intValue();
 		}
 
 		@Override
 		public void close() {
-			closed = true;
 		}
 	}
 }
