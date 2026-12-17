@@ -1,6 +1,7 @@
 package com.dsg.nexusmod.renda;
 
 import java.util.List;
+import java.util.Map;
 
 import org.pf4j.Extension;
 import org.pf4j.Plugin;
@@ -15,6 +16,7 @@ import com.dsg.nexusmod.renda.application.ContaService;
 import com.dsg.nexusmod.renda.application.DashboardService;
 import com.dsg.nexusmod.renda.application.InvestimentoService;
 import com.dsg.nexusmod.renda.application.RendaServices;
+import com.dsg.nexusmod.renda.application.RendaTelemetria;
 import com.dsg.nexusmod.renda.application.TransacaoService;
 import com.dsg.nexusmod.renda.infrastructure.SqliteContaRepository;
 import com.dsg.nexusmod.renda.infrastructure.SqliteInvestimentoRepository;
@@ -42,25 +44,44 @@ public class RendaActivator extends Plugin {
 		private PluginServices services;
 
 		private RendaServices renda;
+		private RendaTelemetria telemetria;
+		private String pluginId;
 
 		@OnInit
 		void onInit() {
 			services.scope().session().put("renda.eventBus", services.events());
+			pluginId = services.scope().session().pluginId();
 			UnitOfWork unitOfWork = services.unitOfWork();
 			SqliteContaRepository contaRepository = new SqliteContaRepository(unitOfWork);
 			SqliteTransacaoRepository transacaoRepository = new SqliteTransacaoRepository(unitOfWork);
 			SqliteInvestimentoRepository investimentoRepository = new SqliteInvestimentoRepository(unitOfWork);
-			ContaService contas = new ContaService(contaRepository, transacaoRepository, investimentoRepository);
-			TransacaoService transacoes = new TransacaoService(transacaoRepository, contaRepository);
-			InvestimentoService investimentos = new InvestimentoService(investimentoRepository, contaRepository);
+			telemetria = new RendaTelemetria(services.telemetry(), pluginId);
+			ContaService contas = new ContaService(contaRepository, transacaoRepository, investimentoRepository,
+					telemetria);
+			TransacaoService transacoes = new TransacaoService(transacaoRepository, contaRepository, telemetria);
+			InvestimentoService investimentos = new InvestimentoService(investimentoRepository, contaRepository,
+					telemetria);
 			DashboardService dashboard = new DashboardService(contaRepository, transacaoRepository,
-					investimentoRepository);
+					investimentoRepository, telemetria);
 			renda = new RendaServices(contas, transacoes, investimentos, dashboard, services.events());
+
+			int totalContas = contas.listar().size();
+			int totalTransacoes = transacoes.listarTodas().size();
+			int totalInvestimentos = investimentos.listar().size();
+			telemetria.atualizarContagens(totalContas, totalTransacoes, totalInvestimentos);
+			telemetria.auditSucesso("INICIAR", "plugin", pluginId, "Plugin Renda inicializado",
+					Map.of("contas", totalContas, "transacoes", totalTransacoes,
+							"investimentos", totalInvestimentos));
 			log.debug("Plugin Renda configurado");
 		}
 
 		@OnDispose
 		void onDispose() {
+			if (telemetria != null) {
+				telemetria.auditSucesso("ENCERRAR", "plugin", pluginId, "Plugin Renda encerrado", Map.of());
+				telemetria.close();
+				telemetria = null;
+			}
 			renda = null;
 		}
 

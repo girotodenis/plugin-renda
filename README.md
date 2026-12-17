@@ -21,6 +21,24 @@ centavos inteiros (`INTEGER`) no SQLite para evitar erros de arredondamento.
 As tabelas do plugin (`renda_conta`, `renda_transacao`, `renda_investimento`)
 são criadas automaticamente pelo próprio plugin em `db/app.db`.
 
+## Telemetria e auditoria
+
+O plugin produz sinais pelo `TelemetryPort` exposto em `PluginServices`:
+
+- **Métricas**: timers `<recurso>.operacao` (`conta`, `transacao`,
+  `investimento`, `dashboard`), contadores `<recurso>.operacoes` com tags
+  `operation` e `result=success|failure`, e gauges `contas`, `transacoes` e
+  `investimentos`.
+- **Auditoria** (categoria `RENDA`): eventos de ciclo de vida (`INICIAR`,
+  `ENCERRAR`) e operações `CONTA_*`, `TRANSACAO_*`, `INVESTIMENTO_*` com
+  `Outcome`, `Severity`, alvo e metadados do domínio. Falhas de regra de
+  negócio são auditadas como `DENIED`/`WARN`; exceções inesperadas como
+  `FAILURE`/`ERROR`.
+
+Para consumir esses sinais nos demos, instale o `plugin-demo-telemetria` e o
+`plugin-demo-auditoria`; a categoria `RENDA` está na allowlist do demo de
+auditoria.
+
 - Repositório: https://github.com/girotodenis/plugin-renda
 - Página do plugin (GitHub Pages): https://girotodenis.github.io/plugin-renda/
 - JAR publicado: `https://girotodenis.github.io/plugin-renda/releases/renda-plugin-<versao>.jar`
@@ -187,7 +205,7 @@ plugin-renda/
 ├── src/main/java/com/dsg/nexusmod/renda/
 │   ├── RendaActivator.java                # Plugin PF4J + extensão ScreenProvider
 │   ├── domain/                            # Conta, Transacao, Investimento, Moeda, ResumoFinanceiro
-│   ├── application/                       # Ports, serviços de caso de uso e DashboardService
+│   ├── application/                       # Ports, serviços de caso de uso, DashboardService e RendaTelemetria
 │   ├── infrastructure/                    # Repositórios SQLite via UnitOfWork e RendaSchema
 │   └── presentation/                      # Controllers, diálogos, painéis e gráficos Java2D
 ├── src/main/resources/plugin.properties   # descritor (inclui homepage e minAppVersion)
