@@ -101,7 +101,7 @@ Pages.
 1. **Atualize a versão** no `pom.xml`:
 
    ```xml
-   <version>2.0.0</version>
+   <version>2.1.0</version>
    ```
 
    Use SemVer (`MAJOR.MINOR.PATCH`). A tag deve ser exatamente `v` + essa
@@ -113,7 +113,7 @@ Pages.
 
    ```bash
    git add pom.xml src/main/resources/plugin.properties
-   git commit -m "Bump plugin version to 2.0.0"
+   git commit -m "Bump plugin version to 2.1.0"
    git push origin main
    ```
 
@@ -121,8 +121,8 @@ Pages.
    mensagem seja publicada em `<notes>` no `plugin.xml`:
 
    ```bash
-   git tag -a v2.0.0 -m "Descrição da mudança."
-   git push origin v2.0.0
+   git tag -a v2.1.0 -m "Descrição da mudança."
+   git push origin v2.1.0
    ```
 
 4. O workflow irá automaticamente:
@@ -145,7 +145,7 @@ Pages.
    https://girotodenis.github.io/plugin-renda/
    https://girotodenis.github.io/plugin-renda/plugin.xml
    https://girotodenis.github.io/plugin-renda/SHA256SUMS.txt
-   https://girotodenis.github.io/plugin-renda/releases/renda-plugin-2.0.0.jar
+   https://girotodenis.github.io/plugin-renda/releases/renda-plugin-2.1.0.jar
    ```
 
 > Cada versão é imutável: não reutilize nem sobrescreva uma tag/JAR já
@@ -156,9 +156,9 @@ Pages.
 ```bash
 mvn -B -DskipTests package
 python3 scripts/gerar-site.py \
-  --jar target/plugin-renda-2.0.0.jar \
+  --jar target/plugin-renda-2.1.0.jar \
   --properties target/classes/plugin.properties \
-  --version 2.0.0 \
+  --version 2.1.0 \
   --notes "Descrição da mudança." \
   --output site
 ```
